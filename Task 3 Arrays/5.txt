@@ -1,0 +1,45 @@
+#include <stdio.h>
+
+#define MAX_SIZE 100
+
+int main() {
+    int n;
+    int arr[MAX_SIZE];
+    int visited[MAX_SIZE]; // Tracks whether an element's frequency was already counted
+
+    // Read the number of elements with input and bounds validation
+    printf("Enter the number of elements (1 to %d): ", MAX_SIZE);
+    if (scanf("%d", &n) != 1 || n <= 0 || n > MAX_SIZE) {
+        printf("Invalid number of elements.\n");
+        return 1;
+    }
+
+    // Read n values into the array and initialize visited markers
+    printf("Enter %d values:\n", n);
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &arr[i]);
+        visited[i] = 0;
+    }
+
+    // Count and display the frequency of each element
+    printf("\nElement | Frequency\n");
+    printf("--------+----------\n");
+
+    for (int i = 0; i < n; i++) {
+        if (visited[i]) {
+            continue; // Already counted this value
+        }
+
+        int count = 1;
+        for (int j = i + 1; j < n; j++) {
+            if (arr[i] == arr[j]) {
+                count++;
+                visited[j] = 1; // Mark duplicate so it isn't printed again
+            }
+        }
+
+        printf("%7d | %d\n", arr[i], count);
+    }
+
+    return 0;
+}

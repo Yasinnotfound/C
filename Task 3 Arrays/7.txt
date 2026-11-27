@@ -1,0 +1,81 @@
+#include <stdio.h>
+
+#define MAX_SIZE 100
+
+int main() {
+    int n;
+    int arr[MAX_SIZE];
+
+    // Read the number of elements with input and bounds validation
+    printf("Enter the number of elements (1 to %d): ", MAX_SIZE);
+    if (scanf("%d", &n) != 1 || n <= 0 || n > MAX_SIZE) {
+        printf("Invalid number of elements.\n");
+        return 1;
+    }
+
+    // Read n values into the array
+    printf("Enter %d values:\n", n);
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &arr[i]);
+    }
+
+    // Sort the array in ascending order using Bubble Sort
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (arr[j] > arr[j + 1]) {
+                int temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
+        }
+    }
+
+    // Display the sorted array
+    printf("Array sorted in ascending order:\n");
+    for (int i = 0; i < n; i++) {
+        printf("%d ", arr[i]);
+    }
+    printf("\n");
+
+    return 0;
+}#include <stdio.h>
+
+#define MAX_SIZE 100
+
+int main() {
+    int n;
+    int arr[MAX_SIZE];
+
+    // Read the number of elements with input and bounds validation
+    printf("Enter the number of elements (1 to %d): ", MAX_SIZE);
+    if (scanf("%d", &n) != 1 || n <= 0 || n > MAX_SIZE) {
+        printf("Invalid number of elements.\n");
+        return 1;
+    }
+
+    // Read n values into the array
+    printf("Enter %d values:\n", n);
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &arr[i]);
+    }
+
+    // Sort the array in ascending order using Bubble Sort
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (arr[j] > arr[j + 1]) {
+                int temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
+        }
+    }
+
+    // Display the sorted array
+    printf("Array sorted in ascending order:\n");
+    for (int i = 0; i < n; i++) {
+        printf("%d ", arr[i]);
+    }
+    printf("\n");
+
+    return 0;
+}

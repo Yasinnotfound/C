@@ -1,0 +1,40 @@
+#include <stdio.h>
+
+#define MAX_SIZE 100
+
+int main() {
+    int n;
+    int arr[MAX_SIZE];
+
+    // Read the number of elements with input and bounds validation
+    printf("Enter the number of elements (1 to %d): ", MAX_SIZE);
+    if (scanf("%d", &n) != 1 || n <= 0 || n > MAX_SIZE) {
+        printf("Invalid number of elements.\n");
+        return 1;
+    }
+
+    // Read n values into the array
+    printf("Enter %d values:\n", n);
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &arr[i]);
+    }
+
+    // Initialize min and max with the first array element
+    int min = arr[0];
+    int max = arr[0];
+
+    // Compare remaining elements to find min and max
+    for (int i = 1; i < n; i++) {
+        if (arr[i] < min) {
+            min = arr[i];
+        }
+        if (arr[i] > max) {
+            max = arr[i];
+        }
+    }
+
+    printf("Minimum element: %d\n", min);
+    printf("Maximum element: %d\n", max);
+
+    return 0;
+}
