@@ -1,0 +1,63 @@
+#include <stdio.h>
+
+struct Complex {
+    double real;
+    double imag;
+};
+
+static struct Complex add_complex(struct Complex a, struct Complex b) {
+    struct Complex result;
+    result.real = a.real + b.real;
+    result.imag = a.imag + b.imag;
+    return result;
+}
+
+static struct Complex multiply_complex(struct Complex a, struct Complex b) {
+    struct Complex result;
+    // (a.real + a.imag*i) * (b.real + b.imag*i)
+    // = (a.real*b.real - a.imag*b.imag) + (a.real*b.imag + a.imag*b.real)*i
+    result.real = (a.real * b.real) - (a.imag * b.imag);
+    result.imag = (a.real * b.imag) + (a.imag * b.real);
+    return result;
+}
+
+static void print_complex(struct Complex c) {
+    if (c.imag < 0) {
+        printf("%.2f - %.2fi\n", c.real, -c.imag);
+    } else {
+        printf("%.2f + %.2fi\n", c.real, c.imag);
+    }
+}
+
+int main(void) {
+    struct Complex c1, c2;
+
+    printf("Enter first complex number (real imag): ");
+    if (scanf("%lf %lf", &c1.real, &c1.imag) != 2) {
+        printf("Invalid input.\n");
+        return 1;
+    }
+
+    printf("Enter second complex number (real imag): ");
+    if (scanf("%lf %lf", &c2.real, &c2.imag) != 2) {
+        printf("Invalid input.\n");
+        return 1;
+    }
+
+    struct Complex sum = add_complex(c1, c2);
+    struct Complex product = multiply_complex(c1, c2);
+
+    printf("\nFirst number:  ");
+    print_complex(c1);
+
+    printf("Second number: ");
+    print_complex(c2);
+
+    printf("Sum:           ");
+    print_complex(sum);
+
+    printf("Product:       ");
+    print_complex(product);
+
+    return 0;
+}

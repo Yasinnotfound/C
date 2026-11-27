@@ -1,0 +1,330 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_EMPLOYEES 100
+#define NAME_LEN 100
+
+typedef enum {
+    DEPT_ENGINEERING = 1,
+    DEPT_HR,
+    DEPT_SALES,
+    DEPT_FINANCE,
+    DEPT_COUNT
+} Department;
+
+typedef enum {
+    FULL_TIME = 1,
+    PART_TIME,
+    INTERN
+} EmployeeType;
+
+union Compensation {
+    double hourly_rate;
+    double monthly_salary;
+};
+
+struct Employee {
+    int id;
+    char name[NAME_LEN];
+    Department department;
+    EmployeeType type;
+    union Compensation pay;
+};
+
+static void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static void read_line(char *buffer, size_t size) {
+    if (fgets(buffer, (int)size, stdin) == NULL) {
+        buffer[0] = '\0';
+        return;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+}
+
+static const char *department_to_string(Department dept) {
+    switch (dept) {
+        case DEPT_ENGINEERING: return "Engineering";
+        case DEPT_HR:          return "HR";
+        case DEPT_SALES:       return "Sales";
+        case DEPT_FINANCE:     return "Finance";
+        default:               return "Unknown";
+    }
+}
+
+static const char *type_to_string(EmployeeType type) {
+    switch (type) {
+        case FULL_TIME: return "Full-Time";
+        case PART_TIME: return "Part-Time";
+        case INTERN:    return "Intern";
+        default:        return "Unknown";
+    }
+}
+
+static double monthly_pay(const struct Employee *emp) {
+    // Assumes a standard 160-hour month (40 hrs/week * 4 weeks) for hourly employees
+    if (emp->type == FULL_TIME) {
+        return emp->pay.monthly_salary;
+    }
+    return emp->pay.hourly_rate * 160.0;
+}
+
+static void print_employee(const struct Employee *emp) {
+    printf("ID: %d | Name: %-20s | Dept: %-11s | Type: %-9s | ",
+           emp->id,
+           emp->name,
+           department_to_string(emp->department),
+           type_to_string(emp->type));
+
+    if (emp->type == FULL_TIME) {
+        printf("Monthly Salary: $%.2f\n", emp->pay.monthly_salary);
+    } else {
+        printf("Hourly Rate: $%.2f/hr (Est. Monthly: $%.2f)\n",
+               emp->pay.hourly_rate,
+               monthly_pay(emp));
+    }
+}
+
+static int find_employee_index_by_id(const struct Employee employees[], int count, int id) {
+    for (int i = 0; i < count; i++) {
+        if (employees[i].id == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static Department select_department(void) {
+    int choice = 0;
+    printf("Select department:\n");
+    for (int i = 1; i < DEPT_COUNT; i++) {
+        printf("  %d. %s\n", i, department_to_string((Department)i));
+    }
+    printf("Enter choice (1-%d): ", DEPT_COUNT - 1);
+    while (scanf("%d", &choice) != 1 || choice < 1 || choice >= DEPT_COUNT) {
+        printf("Invalid choice. Enter 1 to %d: ", DEPT_COUNT - 1);
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+    return (Department)choice;
+}
+
+static EmployeeType select_type(void) {
+    int choice = 0;
+    printf("Select employee type:\n");
+    printf("  1. Full-Time (Monthly Salary)\n");
+    printf("  2. Part-Time (Hourly Rate)\n");
+    printf("  3. Intern (Hourly Rate)\n");
+    printf("Enter choice (1-3): ");
+    while (scanf("%d", &choice) != 1 || choice < FULL_TIME || choice > INTERN) {
+        printf("Invalid choice. Enter 1 to 3: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+    return (EmployeeType)choice;
+}
+
+static void add_employee(struct Employee employees[], int *count) {
+    if (*count >= MAX_EMPLOYEES) {
+        printf("Capacity reached (maximum %d employees).\n", MAX_EMPLOYEES);
+        return;
+    }
+
+    struct Employee emp;
+
+    printf("\n--- Add Employee ---\n");
+    printf("Enter ID: ");
+    while (scanf("%d", &emp.id) != 1 || emp.id <= 0 ||
+           find_employee_index_by_id(employees, *count, emp.id) != -1) {
+        printf("Enter a unique positive integer ID: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    printf("Enter name: ");
+    read_line(emp.name, sizeof(emp.name));
+
+    emp.department = select_department();
+    emp.type = select_type();
+
+    if (emp.type == FULL_TIME) {
+        printf("Enter monthly salary: ");
+        while (scanf("%lf", &emp.pay.monthly_salary) != 1 || emp.pay.monthly_salary < 0.0) {
+            printf("Enter a valid non-negative monthly salary: ");
+            clear_input_buffer();
+        }
+    } else {
+        printf("Enter hourly rate: ");
+        while (scanf("%lf", &emp.pay.hourly_rate) != 1 || emp.pay.hourly_rate < 0.0) {
+            printf("Enter a valid non-negative hourly rate: ");
+            clear_input_buffer();
+        }
+    }
+    clear_input_buffer();
+
+    employees[*count] = emp;
+    (*count)++;
+    printf("Employee added successfully.\n");
+}
+
+static void remove_employee(struct Employee employees[], int *count) {
+    if (*count == 0) {
+        printf("\nNo employees to remove.\n");
+        return;
+    }
+
+    int id = 0;
+    printf("\n--- Remove Employee ---\n");
+    printf("Enter employee ID to remove: ");
+    if (scanf("%d", &id) != 1) {
+        printf("Invalid ID.\n");
+        clear_input_buffer();
+        return;
+    }
+    clear_input_buffer();
+
+    int idx = find_employee_index_by_id(employees, *count, id);
+    if (idx == -1) {
+        printf("Employee with ID %d not found.\n", id);
+        return;
+    }
+
+    for (int i = idx; i < *count - 1; i++) {
+        employees[i] = employees[i + 1];
+    }
+    (*count)--;
+    printf("Employee with ID %d removed.\n", id);
+}
+
+static void filter_employees(const struct Employee employees[], int count) {
+    if (count == 0) {
+        printf("\nNo employees in the system.\n");
+        return;
+    }
+
+    int mode = 0;
+    printf("\n--- Filter Employees ---\n");
+    printf("1. Filter by Department\n");
+    printf("2. Filter by Employee Type\n");
+    printf("Enter choice: ");
+    while (scanf("%d", &mode) != 1 || (mode != 1 && mode != 2)) {
+        printf("Please enter 1 or 2: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    int matches = 0;
+    if (mode == 1) {
+        Department dept = select_department();
+        printf("\nEmployees in %s:\n", department_to_string(dept));
+        for (int i = 0; i < count; i++) {
+            if (employees[i].department == dept) {
+                print_employee(&employees[i]);
+                matches++;
+            }
+        }
+    } else {
+        EmployeeType type = select_type();
+        printf("\n%s Employees:\n", type_to_string(type));
+        for (int i = 0; i < count; i++) {
+            if (employees[i].type == type) {
+                print_employee(&employees[i]);
+                matches++;
+            }
+        }
+    }
+
+    if (matches == 0) {
+        printf("No matching employees found.\n");
+    }
+}
+
+static void calculate_total_payroll(const struct Employee employees[], int count) {
+    double total = 0.0;
+    for (int i = 0; i < count; i++) {
+        total += monthly_pay(&employees[i]);
+    }
+    printf("\n--- Total Monthly Payroll ---\n");
+    printf("Total Monthly Payroll (%d employees, 160 hrs/mo for hourly): $%.2f\n", count, total);
+}
+
+static void search_employee_by_id(const struct Employee employees[], int count) {
+    if (count == 0) {
+        printf("\nNo employees in the system.\n");
+        return;
+    }
+
+    int id = 0;
+    printf("\n--- Search Employee by ID ---\n");
+    printf("Enter ID: ");
+    if (scanf("%d", &id) != 1) {
+        printf("Invalid ID.\n");
+        clear_input_buffer();
+        return;
+    }
+    clear_input_buffer();
+
+    int idx = find_employee_index_by_id(employees, count, id);
+    if (idx == -1) {
+        printf("No employee found with ID %d.\n", id);
+    } else {
+        printf("\nEmployee Found:\n");
+        print_employee(&employees[idx]);
+    }
+}
+
+int main(void) {
+    struct Employee employees[MAX_EMPLOYEES];
+    int count = 0;
+    int choice = 0;
+
+    do {
+        printf("\n====================================\n");
+        printf("     Employee Management System\n");
+        printf("====================================\n");
+        printf("1. Add Employee\n");
+        printf("2. Remove Employee\n");
+        printf("3. Filter by Department or Type\n");
+        printf("4. Calculate Total Payroll\n");
+        printf("5. Search Employee by ID\n");
+        printf("6. Exit\n");
+        printf("Enter your choice: ");
+
+        if (scanf("%d", &choice) != 1) {
+            printf("Invalid input. Please enter a number.\n");
+            clear_input_buffer();
+            choice = 0;
+            continue;
+        }
+        clear_input_buffer();
+
+        switch (choice) {
+            case 1:
+                add_employee(employees, &count);
+                break;
+            case 2:
+                remove_employee(employees, &count);
+                break;
+            case 3:
+                filter_employees(employees, count);
+                break;
+            case 4:
+                calculate_total_payroll(employees, count);
+                break;
+            case 5:
+                search_employee_by_id(employees, count);
+                break;
+            case 6:
+                printf("Exiting Employee Management System.\n");
+                break;
+            default:
+                printf("Please select a valid option (1-6).\n");
+                break;
+        }
+    } while (choice != 6);
+
+    return 0;
+}

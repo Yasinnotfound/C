@@ -1,0 +1,262 @@
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_BOOKS 100
+#define TEXT_LEN 100
+
+typedef enum {
+    CATEGORY_FICTION = 1,
+    CATEGORY_SCIENCE,
+    CATEGORY_HISTORY,
+    CATEGORY_TECHNOLOGY,
+    CATEGORY_COUNT // Helper sentinel for number of categories
+} BookCategory;
+
+typedef enum {
+    STATUS_AVAILABLE = 1,
+    STATUS_ISSUED
+} BookStatus;
+
+struct Book {
+    char title[TEXT_LEN];
+    char author[TEXT_LEN];
+    float price;
+    BookCategory category;
+    BookStatus availability;
+};
+
+static void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static void read_line(char *buffer, size_t size) {
+    if (fgets(buffer, (int)size, stdin) == NULL) {
+        buffer[0] = '\0';
+        return;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+}
+
+static void to_lowercase(const char *src, char *dest, size_t size) {
+    size_t i = 0;
+    while (src[i] != '\0' && i + 1 < size) {
+        dest[i] = (char)tolower((unsigned char)src[i]);
+        i++;
+    }
+    dest[i] = '\0';
+}
+
+static const char *category_to_string(BookCategory category) {
+    switch (category) {
+        case CATEGORY_FICTION:    return "Fiction";
+        case CATEGORY_SCIENCE:    return "Science";
+        case CATEGORY_HISTORY:    return "History";
+        case CATEGORY_TECHNOLOGY: return "Technology";
+        default:                  return "Unknown";
+    }
+}
+
+static const char *status_to_string(BookStatus status) {
+    switch (status) {
+        case STATUS_AVAILABLE: return "Available";
+        case STATUS_ISSUED:    return "Issued";
+        default:               return "Unknown";
+    }
+}
+
+static BookCategory select_category(void) {
+    int choice = 0;
+    printf("Select category:\n");
+    for (int i = 1; i < CATEGORY_COUNT; i++) {
+        printf("  %d. %s\n", i, category_to_string((BookCategory)i));
+    }
+    printf("Enter choice (1-%d): ", CATEGORY_COUNT - 1);
+    while (scanf("%d", &choice) != 1 || choice < 1 || choice >= CATEGORY_COUNT) {
+        printf("Invalid category. Enter a number between 1 and %d: ", CATEGORY_COUNT - 1);
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+    return (BookCategory)choice;
+}
+
+static void print_book(int index, const struct Book *book) {
+    printf("[%d] Title: \"%s\" | Author: \"%s\" | Price: $%.2f | Category: %s | Status: %s\n",
+           index + 1,
+           book->title,
+           book->author,
+           book->price,
+           category_to_string(book->category),
+           status_to_string(book->availability));
+}
+
+static void add_book(struct Book books[], int *count) {
+    if (*count >= MAX_BOOKS) {
+        printf("Library is full (maximum %d books).\n", MAX_BOOKS);
+        return;
+    }
+
+    struct Book new_book;
+
+    printf("\n--- Add a New Book ---\n");
+    printf("Enter title: ");
+    read_line(new_book.title, sizeof(new_book.title));
+
+    printf("Enter author: ");
+    read_line(new_book.author, sizeof(new_book.author));
+
+    printf("Enter price: ");
+    while (scanf("%f", &new_book.price) != 1 || new_book.price < 0.0f) {
+        printf("Please enter a valid non-negative price: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    new_book.category = select_category();
+    new_book.availability = STATUS_AVAILABLE;
+
+    books[*count] = new_book;
+    (*count)++;
+
+    printf("Book added successfully.\n");
+}
+
+static void search_books(const struct Book books[], int count) {
+    if (count == 0) {
+        printf("\nNo books in the library.\n");
+        return;
+    }
+
+    int mode = 0;
+    printf("\n--- Search Books ---\n");
+    printf("1. Search by Title\n");
+    printf("2. Search by Author\n");
+    printf("Enter choice: ");
+    while (scanf("%d", &mode) != 1 || (mode != 1 && mode != 2)) {
+        printf("Please enter 1 or 2: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    char query[TEXT_LEN];
+    char lower_query[TEXT_LEN];
+    printf("Enter %s: ", (mode == 1) ? "title" : "author");
+    read_line(query, sizeof(query));
+    to_lowercase(query, lower_query, sizeof(lower_query));
+
+    int matches = 0;
+    printf("\nSearch Results:\n");
+    for (int i = 0; i < count; i++) {
+        char target[TEXT_LEN];
+        char lower_target[TEXT_LEN];
+        const char *field = (mode == 1) ? books[i].title : books[i].author;
+
+        snprintf(target, sizeof(target), "%s", field);
+        to_lowercase(target, lower_target, sizeof(lower_target));
+
+        if (strstr(lower_target, lower_query) != NULL) {
+            print_book(i, &books[i]);
+            matches++;
+        }
+    }
+
+    if (matches == 0) {
+        printf("No matching books found.\n");
+    }
+}
+
+static void change_book_status(struct Book books[], int count) {
+    if (count == 0) {
+        printf("\nNo books in the library.\n");
+        return;
+    }
+
+    printf("\n--- Change Book Status ---\n");
+    for (int i = 0; i < count; i++) {
+        print_book(i, &books[i]);
+    }
+
+    int book_num = 0;
+    printf("Enter book number to update (1 to %d): ", count);
+    while (scanf("%d", &book_num) != 1 || book_num < 1 || book_num > count) {
+        printf("Invalid book number. Enter 1 to %d: ", count);
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    struct Book *target = &books[book_num - 1];
+    if (target->availability == STATUS_AVAILABLE) {
+        target->availability = STATUS_ISSUED;
+        printf("\"%s\" has been ISSUED.\n", target->title);
+    } else {
+        target->availability = STATUS_AVAILABLE;
+        printf("\"%s\" has been RETURNED and is now AVAILABLE.\n", target->title);
+    }
+}
+
+static void count_by_category(const struct Book books[], int count) {
+    int category_counts[CATEGORY_COUNT] = {0};
+
+    for (int i = 0; i < count; i++) {
+        BookCategory cat = books[i].category;
+        if (cat > 0 && cat < CATEGORY_COUNT) {
+            category_counts[cat]++;
+        }
+    }
+
+    printf("\n--- Books by Category ---\n");
+    for (int i = 1; i < CATEGORY_COUNT; i++) {
+        printf("%-12s : %d\n", category_to_string((BookCategory)i), category_counts[i]);
+    }
+}
+
+int main(void) {
+    struct Book books[MAX_BOOKS];
+    int book_count = 0;
+    int choice = 0;
+
+    do {
+        printf("\n==============================\n");
+        printf("  Library Management System\n");
+        printf("==============================\n");
+        printf("1. Add a new book\n");
+        printf("2. Search by title or author\n");
+        printf("3. Change status (Issue / Return)\n");
+        printf("4. Count books in each category\n");
+        printf("5. Exit\n");
+        printf("Enter your choice: ");
+
+        if (scanf("%d", &choice) != 1) {
+            printf("Invalid input. Please enter a number.\n");
+            clear_input_buffer();
+            choice = 0;
+            continue;
+        }
+        clear_input_buffer();
+
+        switch (choice) {
+            case 1:
+                add_book(books, &book_count);
+                break;
+            case 2:
+                search_books(books, book_count);
+                break;
+            case 3:
+                change_book_status(books, book_count);
+                break;
+            case 4:
+                count_by_category(books, book_count);
+                break;
+            case 5:
+                printf("Exiting Library Management System.\n");
+                break;
+            default:
+                printf("Please select a valid option (1-5).\n");
+                break;
+        }
+    } while (choice != 5);
+
+    return 0;
+}
